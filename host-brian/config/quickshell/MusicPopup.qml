@@ -6,13 +6,14 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.Mpris
+import Quickshell.I3
 
 BarPopup {
     id: musicPopup
 
     property var player
 
-    cardWidth: 320
+    cardWidth: 400
     spacing: 12
 
     onPlayerChanged: {
@@ -29,6 +30,8 @@ BarPopup {
     readonly property string artist: player && player.trackArtist ? player.trackArtist : ""
     readonly property string album: player && player.trackAlbum ? player.trackAlbum : ""
     readonly property bool playing: !!player && player.playbackState === MprisPlaybackState.Playing
+    readonly property bool canFocus: !!player
+        && (player.canRaise || /^[\w.-]+$/.test(player.desktopEntry))
 
     // Shown fraction: the drag preview while seeking, otherwise playback.
     readonly property real fraction: seekMouse.pressed ? seekMouse.fraction
@@ -105,89 +108,93 @@ BarPopup {
             anchors.fill: parent
             title: "Now playing"
             detail: musicPopup.player
-                ? musicPopup.player.identity + (musicPopup.player.canRaise ? "  ↗" : "")
+                ? musicPopup.player.identity + (musicPopup.canFocus ? "  ↗" : "")
                 : ""
         }
 
         MouseArea {
             anchors.fill: parent
-            enabled: !!musicPopup.player && musicPopup.player.canRaise
+            enabled: musicPopup.canFocus
             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
             onClicked: {
-                musicPopup.player.raise()
+                // Focus the window in Sway by app_id (Wayland) or class
+                // (XWayland); MPRIS Raise is unreliable (Spotify ignores it).
+                const id = musicPopup.player.desktopEntry
+                if (/^[\w.-]+$/.test(id))
+                    I3.dispatch(`[app_id="(?i)^${id}$"] focus; [class="(?i)^${id}$"] focus`)
+                else
+                    musicPopup.player.raise()
                 musicPopup.close()
             }
         }
     }
 
-    RowLayout {
+    // Album art fills the card width as a square.
+    ClippingRectangle {
         width: parent.width
-        spacing: 14
+        height: width
+        radius: 10
+        color: Appearance.meterTrack
 
-        ClippingRectangle {
-            Layout.preferredWidth: 88
-            Layout.preferredHeight: 88
-            radius: 8
-            color: Appearance.meterTrack
-
-            Text {
-                anchors.centerIn: parent
-                visible: albumArt.status !== Image.Ready
-                text: String.fromCodePoint(0xF075A)
-                color: Appearance.textFaint
-                font.family: Appearance.fontFamily
-                font.pixelSize: 32
-            }
-
-            Image {
-                id: albumArt
-                anchors.fill: parent
-                source: musicPopup.artUrl
-                sourceSize.width: 176
-                sourceSize.height: 176
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                opacity: status === Image.Ready ? 1 : 0
-
-                Behavior on opacity { NumberAnimation { duration: Appearance.popupOpenDuration } }
-            }
+        Text {
+            anchors.centerIn: parent
+            visible: albumArt.status !== Image.Ready
+            text: String.fromCodePoint(0xF075A)
+            color: Appearance.textFaint
+            font.family: Appearance.fontFamily
+            font.pixelSize: 72
         }
 
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.alignment: Qt.AlignVCenter
-            spacing: 3
+        Image {
+            id: albumArt
+            anchors.fill: parent
+            source: musicPopup.artUrl
+            sourceSize.width: 640
+            sourceSize.height: 640
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            smooth: true
+            mipmap: true
+            opacity: status === Image.Ready ? 1 : 0
 
-            Text {
-                Layout.fillWidth: true
-                text: musicPopup.title
-                color: Appearance.textBright
-                font.family: Appearance.fontFamily
-                font.pixelSize: 15
-                wrapMode: Text.Wrap
-                maximumLineCount: 2
-                elide: Text.ElideRight
-            }
+            Behavior on opacity { NumberAnimation { duration: Appearance.popupOpenDuration } }
+        }
+    }
 
-            Text {
-                Layout.fillWidth: true
-                visible: text !== ""
-                text: musicPopup.artist
-                color: Appearance.textDim
-                font.family: Appearance.fontFamily
-                font.pixelSize: 12
-                elide: Text.ElideRight
-            }
+    Column {
+        width: parent.width
+        spacing: 3
 
-            Text {
-                Layout.fillWidth: true
-                visible: text !== ""
-                text: musicPopup.album
-                color: Appearance.textFaint
-                font.family: Appearance.fontFamily
-                font.pixelSize: 11
-                elide: Text.ElideRight
-            }
+        Text {
+            width: parent.width
+            text: musicPopup.title
+            color: Appearance.textBright
+            font.family: Appearance.fontFamily
+            font.pixelSize: 17
+            font.bold: true
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+        }
+
+        Text {
+            width: parent.width
+            visible: text !== ""
+            text: musicPopup.artist
+            color: Appearance.textDim
+            font.family: Appearance.fontFamily
+            font.pixelSize: 13
+            elide: Text.ElideRight
+        }
+
+        Text {
+            width: parent.width
+            visible: text !== ""
+            text: musicPopup.album
+            color: Appearance.textFaint
+            font.family: Appearance.fontFamily
+            font.pixelSize: 12
+            elide: Text.ElideRight
         }
     }
 

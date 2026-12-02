@@ -5,7 +5,9 @@ PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-ExecStart=/usr/sbin/quickshell
+# Temporary: local build with quickshell PR #1577 (Sway workspace move focus).
+# Restore /usr/sbin/quickshell once a release ships it.
+ExecStart=/home/greg/dev/quickshell/build/src/quickshell
 Environment=PATH=/home/greg/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 Restart=on-failure
 

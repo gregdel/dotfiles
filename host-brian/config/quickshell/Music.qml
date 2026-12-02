@@ -10,45 +10,64 @@ BarSection {
 
     clickable: true
 
-    // Find first playing player, fall back to first paused
+    // First playing player, else first paused. BlueZ AVRCP proxies
+    // (mpris-proxy, bus name = headset name) publish no DesktopEntry, lag the
+    // real state and send controls to the headset, so they are only used when
+    // no real app has a player.
     property var currentPlayer: {
-        const players = Mpris.players.values
-        return players.find(p => p.isPlaying)
+        const all = Mpris.players.values
+        const pick = players => players.find(p => p.isPlaying)
             ?? players.find(p => p.playbackState === MprisPlaybackState.Paused)
+        return pick(all.filter(p => p.desktopEntry))
+            ?? pick(all.filter(p => !p.desktopEntry))
             ?? null
     }
 
     property string playerIcon: {
         if (!currentPlayer) return ""
         var name = currentPlayer.identity
-        if (name == "Spotify") return "󰓇"
-        if (name == "mpv")     return ""
-        return "󰝚"
+        if (name == "Spotify") return String.fromCodePoint(0xF04C7)
+        if (name == "mpv")     return String.fromCodePoint(0xF52C)
+        return String.fromCodePoint(0xF075A)
     }
 
-    property bool playing: {
-        if (!currentPlayer) return false
-        return (currentPlayer.playbackState === MprisPlaybackState.Playing)
-    }
+    property bool playing: !!currentPlayer
+        && currentPlayer.playbackState === MprisPlaybackState.Playing
 
-    property string trackText: {
-        if (!currentPlayer) return ""
-        var text = currentPlayer.trackTitle || currentPlayer.identity || "Media"
-        var artist = currentPlayer.trackArtist
-        if (artist != "") text = artist + "  " + text
-        var state = playing ? "" : ""
-        text = playerIcon + " " + state + " " + text
-        return text.length > 40 ? text.substring(0, 39) + "\u2026" : text
-    }
+    readonly property string title: currentPlayer
+        ? (currentPlayer.trackTitle || currentPlayer.identity || "Media") : ""
+    readonly property string artist: currentPlayer ? (currentPlayer.trackArtist || "") : ""
 
     visible: !!currentPlayer
+    spacing: 6
+
+    // Player icon; swapped for a pause glyph while paused.
+    StatText {
+        text: root.playing ? root.playerIcon : String.fromCodePoint(0xF03E4)
+        color: root.playing ? Appearance.textFaint : Appearance.inactiveColor
+        font.pixelSize: Appearance.barFontSize
+    }
+
+    // Title gets most of the room; the artist trails it, dimmer.
+    StatText {
+        Layout.maximumWidth: root.maxTextWidth * (root.artist ? 0.6 : 1)
+        text: root.title
+        elide: Text.ElideRight
+        color: root.playing ? Appearance.textColor : Appearance.textFaint
+    }
 
     StatText {
-        Layout.maximumWidth: root.maxTextWidth
-        text: root.trackText
+        visible: root.artist !== ""
+        text: "·"
+        color: Appearance.inactiveColor
+    }
+
+    StatText {
+        visible: root.artist !== ""
+        Layout.maximumWidth: root.maxTextWidth * 0.4
+        text: root.artist
         elide: Text.ElideRight
-        color: root.playing ? Appearance.textColor : Appearance.textDim
-        font.pixelSize: Appearance.barFontSize
+        color: root.playing ? Appearance.textDim : Appearance.inactiveColor
     }
 
     popup: MusicPopup {

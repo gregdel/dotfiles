@@ -47,24 +47,28 @@ BarSection {
         return "󰕾"
     }
 
-    property string volumeIcon: {
-        if (!hasSink) return "󰖁"
-        if (muted) return "󰝟"
-        if (pct < 20) return ""
-        if (pct < 60) return ""
-        return ""
-    }
+    // Muted replaces the output icon so the state reads at a glance.
+    readonly property bool dimmed: muted || !hasSink
 
     StatText {
-        text: root.outputIcon
-        color: root.muted || !root.hasSink ? Appearance.inactiveColor : Appearance.textDim
+        text: root.dimmed ? "󰝟" : root.outputIcon
+        color: root.dimmed ? Appearance.inactiveColor : Appearance.textFaint
         font.pixelSize: Appearance.barFontSize
+    }
+
+    // Fills to 100%; the boost range above it turns the fill to the accent.
+    Meter {
+        value: root.hasSink ? Math.min(1, root.volume) : -1
+        color: root.dimmed ? Appearance.inactiveColor
+            : root.volume > 1 ? Appearance.accentColor
+            : Appearance.graphColor
     }
 
     StatText {
         // Padded so the bar doesn't shift between 5% and 100%.
-        text: root.volumeIcon + " " + String(root.pct).padStart(3, " ") + "%"
-        color: root.muted || !root.hasSink ? Appearance.inactiveColor : Appearance.textColor
-        font.pixelSize: Appearance.barFontSize
+        text: String(root.pct).padStart(3, " ") + "%"
+        color: root.dimmed ? Appearance.inactiveColor
+            : root.volume > 1 ? Appearance.accentColor
+            : Appearance.textColor
     }
 }

@@ -7,8 +7,8 @@ After=graphical-session.target
 [Service]
 Type=simple
 ExecStart=/usr/bin/swayidle -w \
-          lock 'swaylock -f' \
-          before-sleep 'swaylock -f; systemctl --user stop suspend-sensitive.target'
+          lock 'pgrep -x swaylock || swaylock -f' \
+          before-sleep 'pgrep -x swaylock || swaylock -f; systemctl --user stop suspend-sensitive.target'
 Restart=on-failure
 
 [Install]

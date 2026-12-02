@@ -110,18 +110,6 @@ BarSection {
 
         MenuButton {
             width: parent.width
-            iconCommand: ["swayidle-toggle", "icon"]
-            iconInterval: 10000
-            polling: menu.visible
-            label: "Toggle auto sleep"
-            onActivated: {
-                menu.close()
-                runner.run(["swayidle-toggle", "toggle"])
-            }
-        }
-
-        MenuButton {
-            width: parent.width
             staticIcon: "󰻅"
             label: "TV ON/OFF"
             onActivated: {

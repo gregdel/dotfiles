@@ -59,7 +59,6 @@ ShellRoot {
                 active: !bar.portrait
                 sourceComponent: Item {
                     RowLayout {
-                        id: leftRow
                         anchors {
                             left: parent.left
                             top: parent.top
@@ -70,19 +69,7 @@ ShellRoot {
                         Workspaces { screen: bar.screen }
                     }
 
-                    Item {
-                        anchors {
-                            left: leftRow.right
-                            right: rightRow.left
-                            top: parent.top
-                            bottom: parent.bottom
-                        }
-
-                        Clock { anchors.centerIn: parent }
-                    }
-
                     RowLayout {
-                        id: rightRow
                         anchors {
                             right: parent.right
                             top: parent.top
@@ -99,6 +86,7 @@ ShellRoot {
                         Gaming {}
                         Bluetooth {}
                         ActionMenu {}
+                        Clock {}
                         PowerMenu {}
                     }
                 }
@@ -116,12 +104,7 @@ ShellRoot {
                         }
                         spacing: 0
 
-                        SysInfo {}
-                    }
-
-                    Workspaces {
-                        anchors.centerIn: parent
-                        screen: bar.screen
+                        Workspaces { screen: bar.screen }
                     }
 
                     RowLayout {
@@ -132,6 +115,7 @@ ShellRoot {
                         }
                         spacing: 0
 
+                        SysInfo {}
                         LlamaStatus {
                             visible: llamaCpp.active
                             group: llamaCpp
@@ -139,6 +123,7 @@ ShellRoot {
                         NetStatus {
                             visible: !llamaCpp.active
                         }
+                        Clock {}
                     }
                 }
             }
