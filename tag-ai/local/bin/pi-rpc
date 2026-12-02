@@ -1,0 +1,268 @@
+#!/bin/sh
+# Drive long-lived pi RPC workers (pi --mode rpc) from one-shot shell calls,
+# e.g. from another coding agent. Each worker keeps its stdin on a FIFO held
+# open by the worker itself, so it survives between calls; closing stdin would
+# make pi shut down mid-run.
+set -eu
+
+pi_bin="${PI_RPC_PI:-$HOME/.local/bin/pi}"
+root="${PI_RPC_DIR:-${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/pi-rpc}"
+dialogs='"select","confirm","input","editor"'
+
+usage() {
+	cat <<EOF
+Usage: pi-rpc <command> <name> [args...]
+
+  start <name> [pi args...]     Start a worker in the current directory
+                                (e.g. --model ovh/Qwen3.8-27B --thinking high)
+  prompt <name> [text|-]        Send a prompt (- or no text: read stdin)
+  steer <name> [text|-]         Inject a message after the current tool calls
+  followup <name> [text|-]      Queue a message for when the worker is done
+  wait <name> [seconds]         Block until the worker settles or asks a
+                                question, then print a digest of the run
+  answer <name> <ui-id> <value|yes|no|cancel>
+                                Answer a pending dialog
+  abort <name>                  Abort the current run
+  call <name> <json>            Send a raw RPC command, print its response
+  status <name>                 Print worker state
+  log <name>                    Print raw events of the last prompt
+  stop <name>                   Shut the worker down
+  list                          List workers
+
+State lives in $root/<name>.
+EOF
+}
+
+die() { printf 'pi-rpc: %s\n' "$*" >&2; exit 1; }
+
+worker() {
+	[ -n "${1:-}" ] || die "missing worker name"
+	case "$1" in */* | .*) die "invalid worker name: $1" ;; esac
+	dir="$root/$1"
+	ev="$dir/events.jsonl"
+}
+
+alive() { [ -f "$dir/pid" ] && kill -0 "$(cat "$dir/pid")" 2>/dev/null; }
+
+need_alive() { alive || die "worker '$name' is not running"; }
+
+send() { printf '%s\n' "$1" > "$dir/in"; }
+
+size() { wc -c < "$ev" | tr -d ' '; }
+
+newid() { printf '%s-%s' "$(date +%s)" "$$"; }
+
+text_arg() {
+	if [ "$#" -eq 0 ] || [ "$1" = - ]; then cat; else printf '%s' "$*"; fi
+}
+
+# Wait up to 30s for the response to command $1, starting at byte offset $2.
+response() {
+	i=0
+	while [ "$i" -lt 300 ]; do
+		r="$(tail -c +"$(($2 + 1))" "$ev" | jq -c --arg id "$1" \
+			'select(.type == "response" and .id == $id)' 2>/dev/null | head -n 1)"
+		[ -z "$r" ] || { printf '%s\n' "$r"; return; }
+		alive || die "worker exited; see $dir/stderr"
+		i=$((i + 1))
+		sleep 0.1
+	done
+	die "no response to $1"
+}
+
+# Send {type: $1, message: text}; for prompts, remember where the run starts.
+message() {
+	type="$1"
+	shift
+	need_alive
+	msg="$(text_arg "$@")"
+	[ -n "$msg" ] || die "empty message"
+	id="$(newid)"
+	off="$(size)"
+	[ "$type" != prompt ] || printf '%s\n' "$off" > "$dir/mark"
+	send "$(jq -nc --arg t "$type" --arg id "$id" --arg m "$msg" \
+		'{type: $t, id: $id, message: $m}')"
+	response "$id" "$off" | jq -r '
+		if .success then "\(.command): \(.data.disposition // "ok")"
+		else "error: \(.error)" end'
+}
+
+# Pending dialogs since the mark: requests without an answer recorded.
+pending() {
+	tail -c +"$(($(cat "$dir/mark") + 1))" "$ev" | jq -c --slurpfile a "$dir/answered" \
+		"select(.type == \"extension_ui_request\" and (.method | IN($dialogs))
+			and (.id | IN(\$a[]) | not))" 2>/dev/null
+}
+
+digest() {
+	tail -c +"$(($(cat "$dir/mark") + 1))" "$ev" | jq -nr --slurpfile a "$dir/answered" "
+		def short: tostring | gsub(\"\\\\s+\"; \" \") | if length > 160 then .[:160] + \"…\" else . end;
+		def args: if .path then .path elif .command then .command
+			elif .file_path then .file_path else . end | short;
+		[inputs] as \$e
+		| (\$e | map(select(.type == \"tool_execution_end\") | {key: .toolCallId, value: .}) | from_entries) as \$end
+		| (\$e | map(select(.type == \"message_end\" and .message.role == \"assistant\") | .message)) as \$msgs
+		| ([\$e[] | select(.type == \"tool_execution_start\")
+			| \$end[.toolCallId] as \$r
+			| \"  \(if \$r == null then \"…\" elif \$r.isError then \"✗\" else \"✓\" end) \(.toolName) \(.args | args)\"
+			  + (if \$r.isError then \"\\n      \(\$r.result | short)\" else \"\" end)]) as \$tools
+		| ([\$e[] | select(.type == \"tool_execution_start\") | .toolName] | group_by(.)
+			| map(\"\(.[0])×\(length)\") | join(\" \")) as \$counts
+		| ([\$msgs[] | select(.stopReason == \"error\" or .errorMessage) | \"  error: \(.errorMessage // .stopReason)\"]
+			+ [\$e[] | select(.type == \"extension_error\") | \"  extension error: \(.error | short)\"]
+			+ [\$e[] | select(.type == \"compaction_end\") | \"  compacted\(if .aborted then \" (aborted)\" else \"\" end)\"]
+			+ [\$e[] | select(.type == \"auto_retry_end\" and .success == false) | \"  retry failed: \(.finalError | short)\"]) as \$errs
+		| (\$msgs | map(.usage // {}) | {
+			input: (map(.input // 0) | add // 0), output: (map(.output // 0) | add // 0),
+			cacheRead: (map(.cacheRead // 0) | add // 0),
+			cost: (map(.cost.total // 0) | add // 0)}) as \$u
+		| (\$e | map(select(.type == \"agent_settled\")) | last) as \$settled
+		| ([\$e[] | select(.type == \"extension_ui_request\" and (.method | IN($dialogs))
+			and (.id | IN(\$a[]) | not))]) as \$ask
+		| \"status: \(if \$ask != [] then \"waiting for an answer\"
+			elif \$settled == null then \"running\"
+			elif \$settled.aborted then \"aborted\" else \"settled\" end)\"
+		, \"model: \(\$msgs | last | if . then \"\(.provider)/\(.model)\" else \"?\" end)\"
+		, \"usage: in \(\$u.input) out \(\$u.output) cache-read \(\$u.cacheRead) cost \$\(\$u.cost * 1000 | round / 1000)\"
+		, \"tools: \(if \$counts == \"\" then \"none\" else \$counts end)\"
+		, \$tools[], \$errs[]
+		, (\$ask[] | \"question \(.id) [\(.method)]: \(.title // \"\") \(.message // \"\")\(
+			if .options then \" options: \(.options | short)\" else \"\" end)\")
+		, \"--- final message\"
+		, (\$msgs | last | .content // [] | map(select(.type == \"text\") | .text) | join(\"\\n\")
+			| gsub(\"^\\\\s+|\\\\s+$\"; \"\") | if . == \"\" then \"(none)\" else . end)
+	"
+}
+
+cmd_start() {
+	if alive; then die "worker '$name' is already running"; fi
+	[ -x "$pi_bin" ] || die "pi not found at $pi_bin"
+	command -v jq >/dev/null 2>&1 || die "jq is required"
+	rm -rf "$dir"
+	mkdir -p "$dir"
+	mkfifo "$dir/in"
+	: > "$ev"
+	: > "$dir/answered"
+	echo 0 > "$dir/mark"
+	pwd > "$dir/cwd"
+	# Workers default to a lower thinking level than interactive pi: the
+	# delegated tasks come pre-planned, and xhigh makes them slow and verbose.
+	case " $* " in
+	*" --thinking "* | *" --thinking="* | *" --model "*:* | *" --model="*:*) ;;
+	*) set -- --thinking "${PI_RPC_THINKING:-low}" "$@" ;;
+	esac
+	# Opening the FIFO read-write never blocks and keeps a writer alive, so pi
+	# never sees EOF on stdin. setsid detaches it from the calling shell.
+	setsid sh -c '
+		dir="$1"; pi="$2"; shift 2
+		exec 3<>"$dir/in"
+		"$pi" --mode rpc "$@" <&3 >"$dir/events.jsonl" 2>"$dir/stderr" &
+		echo "$!" > "$dir/pid"
+		wait "$!" && echo 0 > "$dir/exit" || echo "$?" > "$dir/exit"
+	' sh "$dir" "$pi_bin" --name "$name" "$@" </dev/null >/dev/null 2>&1 &
+	i=0
+	until [ -f "$dir/pid" ]; do
+		i=$((i + 1)); [ "$i" -lt 50 ] || die "worker did not start"; sleep 0.1
+	done
+	id="$(newid)"
+	send "{\"type\":\"get_state\",\"id\":\"$id\"}"
+	response "$id" 0 | jq -r '"started \(.data.sessionName // "") pid '"$(cat "$dir/pid")"'
+model: \(.data.model.provider)/\(.data.model.id) thinking: \(.data.thinkingLevel)
+session: \(.data.sessionFile // "none")"'
+}
+
+cmd_wait() {
+	need_alive
+	limit="${1:-0}"
+	start="$(date +%s)"
+	while :; do
+		off="$(cat "$dir/mark")"
+		if tail -c +"$((off + 1))" "$ev" | grep -q '"type":"agent_settled"'; then
+			# A queued follow-up or retry may start another run right away.
+			sleep 1
+			tail -c +"$((off + 1))" "$ev" | jq -s -e \
+				'(map(.type) | rindex("agent_settled")) > (map(.type) | rindex("agent_start"))' \
+				>/dev/null && break
+		fi
+		[ -z "$(pending)" ] || break
+		alive || { digest; die "worker exited; see $dir/stderr"; }
+		[ "$limit" -eq 0 ] || [ $(($(date +%s) - start)) -lt "$limit" ] || break
+		sleep 1
+	done
+	digest
+}
+
+cmd_answer() {
+	need_alive
+	[ "$#" -ge 2 ] || die "usage: pi-rpc answer <name> <ui-id> <value|yes|no|cancel>"
+	uid="$1"
+	shift
+	method="$(jq -r --arg id "$uid" 'select(.type == "extension_ui_request" and .id == $id) | .method' "$ev" | head -n 1)"
+	[ -n "$method" ] || die "no dialog with id $uid"
+	case "$method:$*" in
+	*:cancel) r='{cancelled: true}' ;;
+	confirm:yes) r='{confirmed: true}' ;;
+	confirm:no) r='{confirmed: false}' ;;
+	confirm:*) die "confirm takes yes, no or cancel" ;;
+	*) r='{value: $v}' ;;
+	esac
+	send "$(jq -nc --arg id "$uid" --arg v "$*" "{type: \"extension_ui_response\", id: \$id} + $r")"
+	jq -n --arg id "$uid" '$id' >> "$dir/answered"
+	echo "answered $uid"
+}
+
+cmd_call() {
+	need_alive
+	[ -n "${1:-}" ] || die "usage: pi-rpc call <name> <json>"
+	id="$(newid)"
+	off="$(size)"
+	send "$(printf '%s' "$1" | jq -c --arg id "$id" '. + {id: $id}')" || die "invalid JSON"
+	response "$id" "$off"
+}
+
+cmd_stop() {
+	alive || { echo "not running"; return; }
+	kill -TERM "$(cat "$dir/pid")"
+	i=0
+	while alive; do
+		i=$((i + 1))
+		[ "$i" -lt 100 ] || { kill -KILL "$(cat "$dir/pid")"; break; }
+		sleep 0.1
+	done
+	echo "stopped"
+}
+
+cmd_list() {
+	[ -d "$root" ] || return 0
+	for d in "$root"/*/; do
+		[ -d "$d" ] || continue
+		name="$(basename "$d")"
+		worker "$name"
+		printf '%s\t%s\t%s\n' "$name" "$(alive && echo running || echo stopped)" "$(cat "$dir/cwd")"
+	done
+}
+
+[ "$#" -gt 0 ] || { usage; exit 1; }
+command="$1"
+shift
+case "$command" in
+help | -h | --help) usage; exit 0 ;;
+list) cmd_list; exit 0 ;;
+esac
+name="${1:-}"
+worker "$name"
+shift
+case "$command" in
+start) cmd_start "$@" ;;
+prompt) message prompt "$@" ;;
+steer) message steer "$@" ;;
+followup) message follow_up "$@" ;;
+wait) cmd_wait "$@" ;;
+answer) cmd_answer "$@" ;;
+abort) need_alive; cmd_call '{"type":"abort"}' | jq -r 'if .success then "aborted" else "error: \(.error)" end' ;;
+call) cmd_call "$@" ;;
+status) need_alive; cmd_call '{"type":"get_state"}' | jq '.data | del(.model) + {model: "\(.model.provider)/\(.model.id)"}' ;;
+log) tail -c +"$(($(cat "$dir/mark") + 1))" "$ev" | jq -c 'select(.type != "message_update")' ;;
+stop) cmd_stop ;;
+*) usage; exit 1 ;;
+esac

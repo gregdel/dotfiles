@@ -27,6 +27,10 @@
 - Record durable, non-obvious knowledge that will materially help future agents in the nearest applicable repository-local `AGENTS.md`, not the README. Keep it concise and scoped to that directory.
 - Do not turn `AGENTS.md` into a feature inventory, changelog, task log, or duplicate of information readily discoverable in code.
 
+## Memory
+
+- You have persistent memory shared with other agents: the `mcp__memcp__memory` tool (`/memories/global` for cross-project knowledge, `/memories/project` for the current project; `view /memories` shows which project is active). Check it at the start of non-trivial work or when the user refers to earlier sessions, and save what a future session would otherwise rediscover. Do not use any other memory mechanism.
+
 ## Git
 
 - Use Git primarily to inspect history, provenance, and the resulting diff. Do not discard or rewrite unrelated changes.

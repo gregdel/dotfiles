@@ -1,22 +1,16 @@
 {
   "model": "opus",
-  "hooks": {
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.claude/cache-miss.sh"
-          }
-        ]
-      }
-    ]
-  },
   "statusLine": {
     "type": "command",
     "command": "$HOME/.claude/statusline.sh",
-    "refreshInterval": 60
+    "refreshInterval": 15
   },
+  "permissions": {
+    "allow": [
+      "mcp__memcp__memory"
+    ]
+  },
+  "autoMemoryEnabled": false,
   "env": {
     "DISABLE_ERROR_REPORTING": "1"
   },

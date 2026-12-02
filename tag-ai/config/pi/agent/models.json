@@ -25,7 +25,7 @@
             "xhigh": "xhigh",
             "max": "max"
           },
-          "input": ["text"],
+          "input": ["text", "image"],
           "cost": {
             "input": 0.31,
             "output": 1.25,
@@ -34,6 +34,58 @@
           },
           "contextWindow": 1048576,
           "maxTokens": 262144,
+          "compat": {
+            "thinkingFormat": "openai",
+            "supportsReasoningEffort": true
+          }
+        },
+        {
+          "id": "Qwen3.8-27B",
+          "name": "Qwen3.8 27B (OVH)",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none",
+            "minimal": null,
+            "low": "low",
+            "medium": "medium",
+            "high": null,
+            "xhigh": "xhigh",
+            "max": null
+          },
+          "input": ["text", "image"],
+          "cost": {
+            "input": 0.47,
+            "output": 3.19,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 262144,
+          "maxTokens": 262144,
+          "compat": {
+            "thinkingFormat": "openai",
+            "supportsReasoningEffort": true
+          }
+        },
+        {
+          "id": "laguna-xs-2.1",
+          "name": "Laguna XS 2.1 (OVH)",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none",
+            "minimal": "minimal",
+            "low": "low",
+            "medium": "medium",
+            "high": "high"
+          },
+          "input": ["text"],
+          "cost": {
+            "input": 0.06,
+            "output": 0.12,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 131072,
+          "maxTokens": 65536,
           "compat": {
             "thinkingFormat": "openai",
             "supportsReasoningEffort": true
