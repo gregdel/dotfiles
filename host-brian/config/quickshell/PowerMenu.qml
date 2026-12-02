@@ -26,6 +26,7 @@ BarSection {
 
         Repeater {
             model: [
+                { label: "Lock",     confirm: false, command: ["systemctl", "--user", "start", "quickshell-lock.service"] },
                 { label: "Suspend",  confirm: false, command: ["systemctl", "suspend"] },
                 { label: "Reboot",   confirm: true,  command: ["systemctl", "reboot"] },
                 { label: "Shutdown", confirm: true,  command: ["systemctl", "poweroff"] }

@@ -1,0 +1,15 @@
+[Unit]
+Description=Lock the session on request and before sleep
+Documentation=man:swayidle(1)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/swayidle -w \
+          lock 'systemctl --user start quickshell-lock.service' \
+          before-sleep 'systemctl --user start quickshell-lock.service; systemctl --user stop suspend-sensitive.target'
+Restart=on-failure
+
+[Install]
+WantedBy=sway-session.target
