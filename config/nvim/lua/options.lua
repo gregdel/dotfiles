@@ -1,9 +1,15 @@
--- Colors
-vim.opt.termguicolors = true
-
+local severity = vim.diagnostic.severity
 vim.diagnostic.config({
   virtual_text = {
     source = true,
+  },
+  signs = {
+    text = {
+      [severity.ERROR] = "",
+      [severity.WARN] = "",
+      [severity.INFO] = "",
+      [severity.HINT] = "",
+    },
   },
 })
 
@@ -17,10 +23,8 @@ vim.opt.title = true
 vim.opt.ignorecase = true
 vim.opt.smartcase = true
 
--- Backups, swap and undo files
-vim.opt.backup = false
+-- No swap files
 vim.opt.swapfile = false
-vim.opt.undofile = false
 
 -- Don't try to highlight lines longer than 800 characters.
 vim.opt.synmaxcol = 800
@@ -31,15 +35,10 @@ vim.opt.shiftwidth = 4
 vim.opt.softtabstop = 4
 vim.opt.linebreak = true
 
-vim.opt.number = false
-vim.opt.relativenumber = false
 vim.opt.signcolumn = "yes"
 
--- Format options no automatic wraping, gq wrap to 80
-vim.opt.textwidth = 0
+-- No automatic wrapping while typing
 vim.opt.formatoptions = "cqj"
-vim.opt.wrapmargin = 0
-vim.opt.wrap = true
 
 -- Scrolloff
 vim.opt.scrolloff = 5
@@ -48,9 +47,6 @@ vim.opt.scrolloff = 5
 vim.opt.splitright = true
 vim.opt.splitbelow = true
 vim.opt.diffopt:append("vertical")
-
--- Conceal setup
-vim.opt.conceallevel = 0
 
 -- Floating windows border
 vim.opt.winborder = "rounded"

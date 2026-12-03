@@ -15,14 +15,10 @@ vim.api.nvim_create_autocmd("BufWrite", {
     group = vim.api.nvim_create_augroup("trim_trailing_whitespaces", {}),
     pattern = { "*" },
     callback = function()
-      if not vim.bo.modifiable then return end
-      vim.cmd [[ %s/\s\+$//ge ]]
+      if vim.bo.modifiable and not vim.b.minitrailspace_disable then
+        MiniTrailspace.trim()
+      end
     end
 })
 
-vim.api.nvim_create_autocmd({ "BufNewFile", "BufRead" }, {
-  pattern = "OTKfile",
-  callback = function()
-    vim.opt.filetype = "sh"
-  end
-})
+vim.filetype.add({ filename = { OTKfile = "sh" } })

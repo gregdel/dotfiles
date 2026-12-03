@@ -20,13 +20,6 @@ local function close_lazy()
   end
 end
 
-local custom_symbols = {
-  error = "",
-  warning = "",
-  hint = "",
-  information = "",
-}
-
 require("lazy").setup({
   {
     "nvim-mini/mini.nvim",
@@ -38,6 +31,7 @@ require("lazy").setup({
 
       require("mini.align").setup()
       require("mini.pairs").setup()
+      require("mini.trailspace").setup()
       require("mini.surround").setup({
         mappings = {
           add = "ys",
@@ -69,6 +63,8 @@ require("lazy").setup({
     dependencies = { "nvim-mini/mini.nvim" },
     event = "VimEnter",
     config = function ()
+      local severity = vim.diagnostic.severity
+      local signs = vim.diagnostic.config().signs.text
       local theme = require("lualine.themes.material")
       theme.normal.b.bg = "#303030"
 
@@ -83,12 +79,20 @@ require("lazy").setup({
           },
           lualine_b = {
             "branch", "diff",
-            { "diagnostics", symbols = custom_symbols },
+            {
+              "diagnostics",
+              symbols = {
+                error = signs[severity.ERROR],
+                warn = signs[severity.WARN],
+                info = signs[severity.INFO],
+                hint = signs[severity.HINT],
+              },
+            },
           },
         },
         extensions = {
           "lazy", "fugitive", "man",
-          "quickfix", "trouble",
+          "quickfix",
         },
       })
     end
@@ -121,14 +125,6 @@ require("lazy").setup({
           laststatus = 0, -- turn off the statusline in zen mode
         },
       },
-    },
-  },
-  {
-    "folke/trouble.nvim",
-    dependencies = { "nvim-mini/mini.nvim" },
-    opts = {
-      auto_close = true,
-      signs = custom_symbols,
     },
   },
   {
@@ -170,22 +166,17 @@ require("lazy").setup({
       vim.g.ale_echo_msg_info_str = 'I'
       vim.g.ale_echo_msg_warning_str = 'W'
       vim.g.ale_echo_msg_format = '[%linter%:%type%] %code: %%s'
-      vim.g.ale_sign_error = ''
-      vim.g.ale_sign_warning = ''
       vim.g.ale_lint_on_text_changed = 'never'
       vim.g.ale_lint_on_insert_leave = 0
       vim.g.ale_fix_on_save = 1
-      vim.g.ale_virtualtext_cursor = 1
       vim.g.ale_disable_lsp = 1
     end
   },
   {
     "preservim/nerdtree",
     config = function()
-      vim.g.NERDChristmasTree=1
       vim.g.NERDTreeAutoDeleteBuffer=1
       vim.g.NERDTreeChDirMode=2
-      vim.g.NERDTreeDirArrows=0
       vim.g.NERDTreeShowBookmarks=1
       vim.g.NERDTreeShowHidden=1
       vim.g.NERDTreeMinimalMenu=1
@@ -229,6 +220,8 @@ require("lazy").setup({
           -- SignColumn = { fg = palette.white, bg = palette.base3 },
           -- Bufferline
           BufferLineFill = { bg = palette.base2 },
+          -- mini.trailspace: Error has no bg, so spaces would stay invisible
+          MiniTrailspace = { bg = palette.red },
           -- Blink: match the other floats
           BlinkCmpMenu = { fg = palette.white, bg = palette.base2 },
           BlinkCmpMenuBorder = { fg = palette.orange, bg = palette.base2 },
@@ -259,10 +252,13 @@ require("lazy").setup({
         "bash",
         "zig",
         "c",
+        "cpp",
         "javascript",
         "json",
         "yaml",
         "toml",
+        "typescript",
+        "tsx",
         "rust",
         "gitcommit",
         "lua",
@@ -298,7 +294,6 @@ require("lazy").setup({
   { "tpope/vim-repeat"                },
 
   { "nfnty/vim-nftables"            , ft = { "nftables" }},
-  { "vim-latex/vim-latex"           , ft = { "tex" }},
   { "xuhdev/vim-latex-live-preview" , ft = { "tex" }},
   { "tpope/vim-endwise"             , ft = { "lua", "ruby", "sh", "zsh", "vim" }},
   { "tpope/vim-rails"               , ft = { "ruby" }},

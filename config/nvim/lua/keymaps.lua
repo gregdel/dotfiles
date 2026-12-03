@@ -37,8 +37,22 @@ vim.keymap.set("i", "<C-f>", "<C-x><C-f>", opts)
 -- Open a new tab the easy way
 vim.keymap.set("n", "<leader>t", ":tabedit<Space>", opts_verbose)
 
+-- Redraw screen on demand
+vim.keymap.set("n", "<leader>r", "<Cmd>redraw!<CR>", opts)
+
 -- Shortcut to rapidly toggle `set list`
 vim.keymap.set("n", "<leader>l", "<Cmd>set list!<CR>", opts)
+
+-- Toggle trailing whitespace highlight and trim on save for this buffer
+vim.keymap.set("n", "<leader>w", function()
+  vim.b.minitrailspace_disable = not vim.b.minitrailspace_disable
+  if vim.b.minitrailspace_disable then
+    MiniTrailspace.unhighlight()
+  else
+    MiniTrailspace.highlight()
+  end
+  print("Trailing whitespace trim", vim.b.minitrailspace_disable and "off" or "on")
+end, opts)
 
 -- Toggle spelllang
 vim.keymap.set("n", "<leader>s", function()
