@@ -15,6 +15,7 @@ vim.api.nvim_create_autocmd("BufWrite", {
     group = vim.api.nvim_create_augroup("trim_trailing_whitespaces", {}),
     pattern = { "*" },
     callback = function()
+      if not vim.bo.modifiable then return end
       vim.cmd [[ %s/\s\+$//ge ]]
     end
 })

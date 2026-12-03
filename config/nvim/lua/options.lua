@@ -53,13 +53,13 @@ vim.opt.scrolloff = 5
 -- More natural splits
 vim.opt.splitright = true
 vim.opt.splitbelow = true
-vim.opt.diffopt.extends = "vertical"
+vim.opt.diffopt:append("vertical")
 
 -- Conceal setup
 vim.opt.conceallevel = 0
 
 -- List
-vim.opt.listchars="tab:▸\\ ,eol:¬,trail:·"
+vim.opt.listchars = "tab:▸ ,eol:¬,trail:·"
 
 -- vim-jsx
 vim.g.jsx_ext_required = 0

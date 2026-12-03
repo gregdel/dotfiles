@@ -213,6 +213,7 @@ require("lazy").setup({
             local screen_h = vim.opt.lines:get() - vim.opt.cmdheight:get()
 
             local height_ratio = 0.6
+            local width_ratio
             if screen_w < 80
               then width_ratio = 1
             elseif screen_w < 120
