@@ -70,6 +70,9 @@ end, opts)
 -- Correct the next word
 vim.keymap.set("n", "<leader>c", "]s1z=", opts)
 
+-- Space toggles the fold under the cursor
+vim.keymap.set("n", "<space>", "za", opts)
+
 -- Use arrows for resizing windows
 vim.keymap.set("n", "<Left>", "<C-W><", opts)
 vim.keymap.set("n", "<Right>", "<C-W>>", opts)

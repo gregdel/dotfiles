@@ -291,7 +291,6 @@ require("lazy").setup({
     },
   },
   { "tpope/vim-fugitive"              },
-  { "tpope/vim-repeat"                },
 
   { "nfnty/vim-nftables"            , ft = { "nftables" }},
   { "xuhdev/vim-latex-live-preview" , ft = { "tex" }},

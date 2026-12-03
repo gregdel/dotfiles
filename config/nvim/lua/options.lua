@@ -48,6 +48,11 @@ vim.opt.splitright = true
 vim.opt.splitbelow = true
 vim.opt.diffopt:append("vertical")
 
+-- Treesitter folding, everything open by default
+vim.opt.foldmethod = "expr"
+vim.opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+vim.opt.foldlevelstart = 99
+
 -- Floating windows border
 vim.opt.winborder = "rounded"
 

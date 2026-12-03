@@ -1,3 +1,3 @@
-vim.b.ale_linters = {"cargo"}
+-- ALE only formats, rust-analyzer runs clippy (see lsp.lua)
+vim.b.ale_linters = {}
 vim.b.ale_fixers = {"rustfmt"}
-vim.b.ale_rust_cargo_use_clippy = 1
