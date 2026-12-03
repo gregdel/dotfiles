@@ -68,9 +68,6 @@ vim.keymap.set("n", "<Down>", "<C-W>-", opts)
 -- Press enter after search to clean highlighting
 vim.keymap.set("n", "<cr>", "<Cmd>noh<CR><CR><Cmd><backspace>", opts)
 
--- Nvim tree
-vim.keymap.set("n", "<Leader>N", "<Cmd>NvimTreeToggle<CR>", opts)
-
 -- Nerdtree
 vim.keymap.set("n", "<Leader>n", "<Cmd>NERDTreeToggle<CR>", opts)
 

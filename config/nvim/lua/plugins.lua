@@ -199,62 +199,6 @@ require("lazy").setup({
     },
   },
   {
-    "nvim-tree/nvim-tree.lua",
-    dependencies = { "nvim-mini/mini.nvim" },
-    cmd = { "NvimTreeToggle" },
-    opts = {
-      view = {
-        float = {
-          enable = true,
-          open_win_config = function()
-            local screen_w = vim.opt.columns:get()
-            local screen_h = vim.opt.lines:get() - vim.opt.cmdheight:get()
-
-            local height_ratio = 0.6
-            local width_ratio
-            if screen_w < 80
-              then width_ratio = 1
-            elseif screen_w < 120
-              then width_ratio = 0.8
-            else
-              width_ratio = 0.4
-            end
-
-            local window_w = screen_w * width_ratio
-            local window_h = screen_h * height_ratio
-            local window_w_int = math.floor(window_w)
-            local window_h_int = math.floor(window_h)
-            local center_x = (screen_w - window_w) / 2
-            local center_y = ((vim.opt.lines:get() - window_h) / 2) - vim.opt.cmdheight:get()
-            return {
-              border = "rounded",
-              relative = "editor",
-              row = center_y,
-              col = center_x,
-              width = window_w_int,
-              height = window_h_int,
-            }
-          end
-        },
-      },
-      renderer = {
-        icons = {
-          glyphs = {
-            git = {
-              unstaged = "✗",
-              staged = "✓",
-              unmerged = "✗",
-              renamed = "→",
-              untracked = "…",
-              deleted = "",
-              ignored = "◌",
-            },
-          },
-        },
-      },
-    },
-  },
-  {
     "tanvirtin/monokai.nvim",
     priority = 1000,
     config = function()
@@ -279,8 +223,6 @@ require("lazy").setup({
           DiffChange = { fg = palette.orange, bg = palette.base2 },
           TelescopeTitle = { fg = palette.white, bg = palette.base2 },
           TelescopeBorder = { fg = palette.orange },
-          NvimTreeCursorColumn = { bg = palette.base2 },
-          NvimTreeCursorLine = { bg = palette.base2 },
           -- NERDTree
           NERDTreeDir = { fg = palette.green },
           NERDTreeExecFile = { fg = palette.orange },
@@ -312,7 +254,6 @@ require("lazy").setup({
           local opts = { buffer = ev.buf }
           vim.keymap.set("n", "gD", vim.lsp.buf.declaration, opts)
           vim.keymap.set("n", "gd", vim.lsp.buf.definition, opts)
-          vim.keymap.set("n", "gi", vim.lsp.buf.implementation, opts)
           vim.keymap.set("n", "<space>wa", vim.lsp.buf.add_workspace_folder, opts)
           vim.keymap.set("n", "<space>wr", vim.lsp.buf.remove_workspace_folder, opts)
           vim.keymap.set("n", "<space>wl", function()
@@ -321,27 +262,10 @@ require("lazy").setup({
           vim.keymap.set("n", "<space>D", vim.lsp.buf.type_definition, opts)
           vim.keymap.set("n", "<space>rn", vim.lsp.buf.rename, opts)
           vim.keymap.set({ "n", "v" }, "<space>ca", vim.lsp.buf.code_action, opts)
-          vim.keymap.set("n", "gr", vim.lsp.buf.references, opts)
           vim.keymap.set("n", "<space>q", vim.diagnostic.setloclist, opts)
         end,
       })
     end
-  },
-  {
-    "fatih/vim-go",
-    ft = { "go", "gomod" },
-    config = function()
-      --- This is handled by nvim lsp
-      vim.g.go_gopls_enabled = 0
-      vim.g.go_code_completion_enabled = 0
-      vim.g.go_fmt_autosave = 0
-      vim.g.go_imports_autosave = 0
-      vim.g.go_mod_fmt_autosave = 0
-      vim.g.go_def_mapping_enabled = 0
-      vim.g.go_doc_keywordprg_enabled = 0
-      vim.g.go_metalinter_autosave = 0
-      vim.g.go_textobj_enabled = 0
-    end,
   },
   {
     "lewis6991/gitsigns.nvim",
@@ -355,6 +279,7 @@ require("lazy").setup({
       local treesitter = require("nvim-treesitter")
       treesitter.install({
         "go",
+        "gomod",
         "bash",
         "zig",
         "c",
@@ -367,7 +292,7 @@ require("lazy").setup({
       })
 
       vim.api.nvim_create_autocmd("FileType", {
-        pattern = { "go", "sh", "bash", "zig", "c", "json", "yaml", "toml", "rust", "gitcommit", "lua" },
+        pattern = { "go", "gomod", "sh", "bash", "zig", "c", "json", "yaml", "toml", "rust", "gitcommit", "lua" },
         callback = function()
           vim.treesitter.start()
         end,
