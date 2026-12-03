@@ -26,18 +26,3 @@ vim.api.nvim_create_autocmd({ "BufNewFile", "BufRead" }, {
     vim.opt.filetype = "sh"
   end
 })
-
--- TODO: handle this the neovim way
-vim.cmd [[
-  " Visual Mode */# from Scrooloose
-  function! s:VSetSearch()
-    let temp = @@
-    norm! gvy
-    let @/ = '\V' . substitute(escape(@@, '\'), '\n', '\\n', 'g')
-    call histadd('/', substitute(@/, '[?/]', '\="\\%d".char2nr(submatch(0))', 'g'))
-    let @@ = temp
-  endfunction
-
-  vnoremap * :<C-u>call <SID>VSetSearch()<CR>/<CR>
-  vnoremap # :<C-u>call <SID>VSetSearch()<CR>?<CR>
-]]

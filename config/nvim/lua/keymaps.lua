@@ -18,7 +18,6 @@ vim.keymap.set("n", "<C-k>", "<C-w>k", opts)
 vim.keymap.set("n", "<C-l>", "<C-w>l", opts)
 
 -- Better yank
-vim.keymap.set("n", "Y", "y$", opts)
 vim.keymap.set("v", "Y", '"zy', opts)
 vim.keymap.set("v", "P", '"zp', opts)
 
@@ -34,9 +33,6 @@ vim.keymap.set("v", "<", "<gv", opts)
 
 -- Insert mode file name completion
 vim.keymap.set("i", "<C-f>", "<C-x><C-f>", opts)
-
--- Paste mode
-vim.keymap.set("n", "<leader>i", "<Cmd>set paste<CR>i", opts)
 
 -- Open a new tab the easy way
 vim.keymap.set("n", "<leader>t", ":tabedit<Space>", opts_verbose)

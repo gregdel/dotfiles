@@ -31,11 +31,9 @@ vim.opt.synmaxcol = 800
 
 -- Indentation
 vim.opt.expandtab = true
-vim.opt.smarttab = true
 vim.opt.shiftwidth = 4
 vim.opt.softtabstop = 4
 vim.opt.linebreak = true
-vim.opt.autoindent = true
 
 vim.opt.number = false
 vim.opt.relativenumber = false
@@ -57,6 +55,9 @@ vim.opt.diffopt:append("vertical")
 
 -- Conceal setup
 vim.opt.conceallevel = 0
+
+-- Floating windows border
+vim.opt.winborder = "rounded"
 
 -- List
 vim.opt.listchars = "tab:▸ ,eol:¬,trail:·"
