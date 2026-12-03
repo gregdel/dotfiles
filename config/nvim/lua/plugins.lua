@@ -180,7 +180,7 @@ require("lazy").setup({
     end
   },
   {
-    "scrooloose/nerdtree",
+    "preservim/nerdtree",
     config = function()
       vim.g.NERDChristmasTree=1
       vim.g.NERDTreeAutoDeleteBuffer=1
@@ -243,29 +243,6 @@ require("lazy").setup({
   {
     "neovim/nvim-lspconfig",
     dependencies = { "saghen/blink.cmp" },
-    config = function()
-      -- Use LspAttach autocommand to only map the following keys
-      -- after the language server attaches to the current buffer
-      vim.api.nvim_create_autocmd("LspAttach", {
-        group = vim.api.nvim_create_augroup("UserLspConfig", {}),
-        callback = function(ev)
-          -- Buffer local mappings.
-          -- See `:help vim.lsp.*` for documentation on any of the below functions
-          local opts = { buffer = ev.buf }
-          vim.keymap.set("n", "gD", vim.lsp.buf.declaration, opts)
-          vim.keymap.set("n", "gd", vim.lsp.buf.definition, opts)
-          vim.keymap.set("n", "<space>wa", vim.lsp.buf.add_workspace_folder, opts)
-          vim.keymap.set("n", "<space>wr", vim.lsp.buf.remove_workspace_folder, opts)
-          vim.keymap.set("n", "<space>wl", function()
-            print(vim.inspect(vim.lsp.buf.list_workspace_folders()))
-          end, opts)
-          vim.keymap.set("n", "<space>D", vim.lsp.buf.type_definition, opts)
-          vim.keymap.set("n", "<space>rn", vim.lsp.buf.rename, opts)
-          vim.keymap.set({ "n", "v" }, "<space>ca", vim.lsp.buf.code_action, opts)
-          vim.keymap.set("n", "<space>q", vim.diagnostic.setloclist, opts)
-        end,
-      })
-    end
   },
   {
     "lewis6991/gitsigns.nvim",
@@ -276,23 +253,31 @@ require("lazy").setup({
     lazy = false,
     build = ":TSUpdate",
     config = function()
-      local treesitter = require("nvim-treesitter")
-      treesitter.install({
+      local parsers = {
         "go",
         "gomod",
         "bash",
         "zig",
         "c",
+        "javascript",
         "json",
         "yaml",
         "toml",
         "rust",
         "gitcommit",
         "lua",
-      })
+        "markdown",
+        "markdown_inline",
+      }
+      require("nvim-treesitter").install(parsers)
+
+      local filetypes = {}
+      for _, lang in ipairs(parsers) do
+        vim.list_extend(filetypes, vim.treesitter.language.get_filetypes(lang))
+      end
 
       vim.api.nvim_create_autocmd("FileType", {
-        pattern = { "go", "gomod", "sh", "bash", "zig", "c", "json", "yaml", "toml", "rust", "gitcommit", "lua" },
+        pattern = filetypes,
         callback = function()
           vim.treesitter.start()
         end,
@@ -312,23 +297,15 @@ require("lazy").setup({
   { "tpope/vim-fugitive"              },
   { "tpope/vim-repeat"                },
 
-  { "rust-lang/rust.vim"            , ft = { "rust" }},
-  { "pearofducks/ansible-vim"       , ft = { "yaml.ansible" , "ansible_hosts" }},
   { "nfnty/vim-nftables"            , ft = { "nftables" }},
   { "vim-latex/vim-latex"           , ft = { "tex" }},
   { "xuhdev/vim-latex-live-preview" , ft = { "tex" }},
-  { "ekalinin/Dockerfile.vim"       , ft = { "Dockerfile" }},
-  { "kchmck/vim-coffee-script"      , ft = { "coffee" }},
-  { "pangloss/vim-javascript"       , ft = { "javascript", "javascript.jsx" }},
-  { "MaxMEllon/vim-jsx-pretty"      , ft = { "javascript", "javascript.jsx" }},
   { "tpope/vim-endwise"             , ft = { "lua", "ruby", "sh", "zsh", "vim" }},
-  { "plasticboy/vim-markdown"       , ft = { "markdown" }},
   { "tpope/vim-rails"               , ft = { "ruby" }},
   { "ziglang/zig.vim"               , ft = { "zig" }},
-  { "wannesm/wmgraphviz.vim"        , ft = { "dot" }},
-  { "sirtaj/vim-openscad"           , ft = { "openscad" }},
 },
 {
+  rocks = { enabled = false },
   ui = {
     border = "rounded",
     custom_keys = {

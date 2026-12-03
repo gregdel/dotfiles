@@ -7,10 +7,6 @@ vim.diagnostic.config({
   },
 })
 
--- disable netrw
-vim.g.loaded_netrw = 1
-vim.g.loaded_netrwPlugin = 1
-
 -- Disable mouse
 vim.opt.mouse = ""
 
@@ -61,9 +57,6 @@ vim.opt.winborder = "rounded"
 
 -- List
 vim.opt.listchars = "tab:▸ ,eol:¬,trail:·"
-
--- vim-jsx
-vim.g.jsx_ext_required = 0
 
 -- vim-latex-live-preview
 vim.g.livepreview_previewer = "zathura"

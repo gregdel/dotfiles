@@ -1,7 +1,7 @@
 local opts = { noremap = true, silent = true }
 local opts_verbose = { noremap = true, silent = false }
 
--- Remap space as leader key
+-- Leader key
 vim.g.mapleader = ","
 
 -- jk to quit insert mode
@@ -37,9 +37,6 @@ vim.keymap.set("i", "<C-f>", "<C-x><C-f>", opts)
 -- Open a new tab the easy way
 vim.keymap.set("n", "<leader>t", ":tabedit<Space>", opts_verbose)
 
--- Redraw screen on demand
-vim.keymap.set("n", "<leader>r", "<Cmd>redraw! <CR>", opts)
-
 -- Shortcut to rapidly toggle `set list`
 vim.keymap.set("n", "<leader>l", "<Cmd>set list!<CR>", opts)
 
@@ -66,7 +63,7 @@ vim.keymap.set("n", "<Up>", "<C-W>+", opts)
 vim.keymap.set("n", "<Down>", "<C-W>-", opts)
 
 -- Press enter after search to clean highlighting
-vim.keymap.set("n", "<cr>", "<Cmd>noh<CR><CR><Cmd><backspace>", opts)
+vim.keymap.set("n", "<cr>", "<Cmd>noh<CR><CR>", opts)
 
 -- Nerdtree
 vim.keymap.set("n", "<Leader>n", "<Cmd>NERDTreeToggle<CR>", opts)
